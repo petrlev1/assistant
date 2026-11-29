@@ -326,6 +326,37 @@ SYSTEM = (
 )
 
 
+NEXT_LINKS = {
+    "knowledge": [("/blog/korporativnaya-baza-znaniy", "что такое корпоративная база знаний"),
+                  ("/ii-assistent-po-dokumentam", "ИИ-ассистент по документам компании")],
+    "agents": [("/rag-sistema", "RAG-система для компании"),
+               ("/blog/ii-agent-dlya-biznesa", "чем ИИ-агент отличается от чат-бота")],
+    "rag": [("/rag-sistema", "RAG-система для компании"),
+            ("/rag-152fz", "ассистент без облака, под 152-ФЗ")],
+    "chatbot": [("/chat-bot-po-praysu", "чат-бот по прайсу и регламентам"),
+                ("/widget-chat-bota-na-sait", "виджет чат-бота на сайт")],
+    "manual": [("/rag-sistema", "RAG-система для компании"),
+               ("/ii-assistent-po-dokumentam", "ИИ-ассистент по документам компании")],
+}
+
+
+def normalize_body(article: dict, cluster: str) -> None:
+    """Довести тело до требований: H1 первой строкой и 2–3 внутренние ссылки.
+
+    Модель не всегда ставит `# Заголовок` и почти всегда забывает ссылки —
+    проще дособрать это кодом, чем гонять второй дорогой вызов ради формальностей.
+    """
+    body = str(article.get("body") or "").strip()
+    h1 = str(article.get("h1") or "").strip()
+    if not re.match(r"^# ", body):
+        body = f"# {h1}\n\n{body}"
+    if len(re.findall(r"\]\((/[^)\s]+)\)", body)) < 2:
+        pairs = NEXT_LINKS.get(cluster) or NEXT_LINKS["manual"]
+        extra = " ".join(f"[{title}]({url})" for url, title in pairs[:2])
+        body = body.rstrip() + "\n\n## Что дальше\n\n" + extra + "."
+    article["body"] = body
+
+
 def validate(article: dict, topic: str) -> list[str]:
     problems: list[str] = []
     body = str(article.get("body") or "")
@@ -433,6 +464,7 @@ def main(argv: list[str] | None = None) -> int:
     content, _usage = call_hermes(SYSTEM, prompt)
     article = parse_json_response(content)
 
+    normalize_body(article, cluster)
     problems = validate(article, topic)
     if problems:
         log("статья не прошла проверку: " + "; ".join(problems))
