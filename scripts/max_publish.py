@@ -83,27 +83,50 @@ def load_config() -> dict:
         return {}
 
 
-def short_text(body: str, limit: int = 1200) -> str:
-    """Первые абзацы до первого `##` — то, что читают в мессенджере.
+def short_text(body: str, limit: int = 2400, max_paragraphs: int = 5) -> str:
+    """Лид и первый раздел статьи — анонс, который читают в мессенджере.
 
-    Таблицы выкидываем: в MAX они превращаются в кашу из палок.
+    Берём абзацы до второго заголовка `##`, выбрасываем таблицы: в MAX они
+    превращаются в кашу из палок, а ссылок и так хватает в самой статье.
     """
     text = body.replace("\r\n", "\n").strip()
-    text = re.sub(r"^# .*\n+", "", text)
-    head = text.split("\n## ", 1)[0]
     paragraphs: list[str] = []
-    total = 0
-    for para in [p.strip() for p in head.split("\n\n") if p.strip()]:
-        para = " ".join(line for line in para.split("\n") if not line.strip().startswith("|")).strip()
-        if not para:
+    buf: list[str] = []
+    sections = 0
+
+    def flush() -> None:
+        para = " ".join(
+            line.strip() for line in buf
+            if line.strip() and not line.strip().startswith("|")
+        ).strip()
+        buf.clear()
+        if para:
+            paragraphs.append(para)
+
+    for line in text.split("\n"):
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            flush()
+            sections += 1
+            if sections > 1:      # первый раздел закончился
+                break
             continue
-        if total + len(para) > limit:
+        if stripped.startswith("# "):   # H1 уходит в заголовок поста
+            continue
+        if not stripped:
+            flush()
+            continue
+        buf.append(line)
+    flush()
+
+    chosen: list[str] = []
+    total = 0
+    for para in paragraphs:
+        if len(chosen) >= max_paragraphs or total + len(para) > limit:
             break
-        paragraphs.append(para)
+        chosen.append(para)
         total += len(para)
-    if not paragraphs:
-        return text[:limit]
-    return "\n\n".join(paragraphs)
+    return "\n\n".join(chosen) or text[:limit]
 
 
 def build_message(meta: dict, slug: str, body: str) -> str:
