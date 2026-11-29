@@ -569,6 +569,17 @@ def main(argv: list[str] | None = None) -> int:
         log("файлы записаны, коммит отключён (--no-push)")
         return 0
     git_publish(slug, topic)
+
+    # Анонс в MAX: сбой мессенджера не должен отменять уже опубликованную статью.
+    try:
+        sys.path.insert(0, str(PROJECT_DIR / "scripts"))
+        import max_publish  # noqa: PLC0415 — модуль лежит рядом
+        meta = load_auto()["articles"].get(slug) or {}
+        body = (AUTO_DIR / f"{slug}.md").read_text(encoding="utf-8")
+        ok, info = max_publish.publish(meta, slug, body)
+        log("MAX: анонс отправлен" if ok else f"MAX: анонс не ушёл ({info})")
+    except Exception as exc:  # noqa: BLE001
+        log(f"MAX: ошибка {type(exc).__name__}: {exc}")
     return 0
 
 
