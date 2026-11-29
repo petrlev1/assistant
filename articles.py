@@ -4,6 +4,9 @@
 docs_renderer.render(), тот же, что в публичной документации.
 """
 
+import json
+import os
+
 BLOG_INTRO = (
     "Практика внедрения ИИ в работу с документами: как выбрать систему, "
     "с чего начать пилот и какие документы действительно нужны. Без обещаний "
@@ -11,6 +14,24 @@ BLOG_INTRO = (
 )
 
 ARTICLES = {
+    "ii-agent-dlya-biznesa": {
+ "title": "ИИ-агент для бизнеса: чем отличается от чат-бота | RAGSTONE",
+ "description": "Чем ИИ-агент отличается от чат-бота и ассистента, какие агенты уже работают в компаниях, где они окупаются и что нужно для запуска без разработчиков.",
+ "h1": "ИИ-агент для бизнеса: чем отличается от чат-бота и где реально работает",
+ "date": "2026-11-29",
+ "updated": "2026-11-29",
+ "minutes": 7,
+ "excerpt": "Разбираем разницу между ботом, ассистентом и агентом, три типа агентов, которые уже работают в компаниях, критерии окупаемости и чек-лист запуска.",
+ "tags": [
+  "ии агенты",
+  "чат-боты"
+ ],
+ "related": [
+  "/rag-sistema",
+  "/ii-assistent-po-dokumentam",
+  "/blog/korporativnaya-baza-znaniy"
+ ]
+},
     "korporativnaya-baza-znaniy": {
  "title": "Корпоративная база знаний: что это и как выбрать | RAGSTONE",
  "description": "Что такое корпоративная база знаний, когда она окупается, чем отличается от файлового сервера и wiki, и по каким критериям её выбирать.",
@@ -67,4 +88,42 @@ ARTICLES = {
 },
 }
 
-ORDER = ["korporativnaya-baza-znaniy", "ii-dlya-biznesa-s-chego-nachat", "vnedrenie-ii-assistenta"]
+ORDER = ["ii-agent-dlya-biznesa", "korporativnaya-baza-znaniy", "ii-dlya-biznesa-s-chego-nachat", "vnedrenie-ii-assistenta"]
+
+# Статьи, которые пишет scripts/daily_article.py, лежат в articles/auto.json:
+# их не вписывают в этот файл руками. Подхватываем по mtime на каждом запросе —
+# иначе после ежедневной публикации пришлось бы перезапускать веб-сервер.
+_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+_AUTO_PATH = os.path.join(_BASE_DIR, "articles", "auto.json")
+MANUAL_ORDER = list(ORDER)
+_auto_mtime = 0.0
+
+
+def refresh() -> None:
+    """Подхватить новые статьи из articles/auto.json, если файл изменился."""
+    global _auto_mtime
+    try:
+        mtime = os.path.getmtime(_AUTO_PATH)
+    except OSError:
+        return
+    if mtime <= _auto_mtime:
+        return
+    try:
+        with open(_AUTO_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return
+    for slug, meta in (data.get("articles") or {}).items():
+        if not isinstance(meta, dict) or "h1" not in meta or "date" not in meta:
+            continue
+        meta.setdefault("tags", [])
+        meta.setdefault("related", [])
+        meta.setdefault("minutes", 6)
+        meta.setdefault("updated", meta["date"])
+        ARTICLES[slug] = meta
+    auto_order = [s for s in (data.get("order") or []) if s in ARTICLES]
+    ORDER[:] = auto_order + [s for s in MANUAL_ORDER if s not in auto_order]
+    _auto_mtime = mtime
+
+
+refresh()

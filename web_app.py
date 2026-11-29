@@ -525,6 +525,7 @@ def _related_title(url):
     if url in static_titles:
         return static_titles[url]
     if url.startswith('/blog/'):
+        blog.refresh()
         slug = url[len('/blog/'):]
         return blog.ARTICLES.get(slug, {}).get('h1', slug)
     slug = url.lstrip('/')
@@ -536,6 +537,7 @@ def _related_title(url):
 @app.route('/blog')
 def blog_index():
     """Список статей: единственный вход в блог, чтобы не плодить дубли в индексе."""
+    blog.refresh()
     items = []
     for slug in blog.ORDER:
         a = dict(blog.ARTICLES[slug])
@@ -568,16 +570,25 @@ def blog_index():
 
 @app.route('/blog/<slug>')
 def blog_article(slug):
-    """Статья из articles/<slug>.md; markdown рендерит docs_renderer (тот же, что в /docs)."""
+    """Статья из articles/<slug>.md; markdown рендерит docs_renderer (тот же, что в /docs).
+
+    Статьи, которые пишет scripts/daily_article.py, лежат в articles/auto/<slug>.md.
+    """
+    blog.refresh()
     if slug not in blog.ARTICLES:
         abort(404)
     meta = dict(blog.ARTICLES[slug])
     meta['slug'] = slug
     meta['date_ru'] = _ru_date(meta['date'])
-    try:
-        with open(os.path.join(_BASE_DIR, 'articles', f'{slug}.md'), 'r', encoding='utf-8') as f:
-            md_text = f.read()
-    except OSError:
+    md_text = None
+    for _sub in ('articles', os.path.join('articles', 'auto')):
+        try:
+            with open(os.path.join(_BASE_DIR, _sub, f'{slug}.md'), 'r', encoding='utf-8') as f:
+                md_text = f.read()
+            break
+        except OSError:
+            continue
+    if md_text is None:
         abort(404)
     # В markdown первая строка — заголовок статьи; на странице H1 уже есть из шаблона,
     # поэтому снимаем его, чтобы не получать два H1 (поисковики считают это ошибкой).
@@ -794,6 +805,7 @@ def robots_txt():
 @app.route('/sitemap.xml')
 def sitemap_xml():
     """sitemap.xml: лендинг, тарифы и все разделы публичной документации."""
+    blog.refresh()
     entries = [('/', _file_lastmod('templates', 'about.html')),
                ('/prices', _file_lastmod('templates', 'prices.html')),
                ('/resheniya', _file_lastmod('templates', 'solutions.html'))]
