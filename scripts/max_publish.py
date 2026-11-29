@@ -136,11 +136,30 @@ def build_message(meta: dict, slug: str, body: str) -> str:
     return text[:TEXT_LIMIT]
 
 
-def publish(meta: dict, slug: str, body: str, dry_run: bool = False) -> tuple[bool, str]:
+def mark_posted(slug: str, when: str) -> None:
+    """Запомнить факт анонса в articles/auto.json (slug -> max_posted_at)."""
+    try:
+        auto = json.loads(AUTO_JSON.read_text(encoding="utf-8"))
+        meta = auto["articles"].get(slug)
+        if meta is None:
+            return
+        meta["max_posted_at"] = when
+        AUTO_JSON.write_text(json.dumps(auto, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    except Exception as exc:  # noqa: BLE001 — отметка не важнее самого поста
+        log(f"не удалось записать отметку об анонсе: {type(exc).__name__}")
+
+
+def publish(meta: dict, slug: str, body: str, dry_run: bool = False,
+            force: bool = False) -> tuple[bool, str]:
     """Отправить анонс. Возвращает (успех, текст или причина отказа)."""
     text = build_message(meta, slug, body)
     if dry_run:
         return True, text
+
+    # Один пост в день: статью анонсируем ровно один раз, даже если конвейер
+    # перезапустят или статью перезапишут.
+    if meta.get("max_posted_at") and not force:
+        return False, f"анонс этой статьи уже уходил {meta['max_posted_at']}"
 
     cfg = load_config()
     if not cfg.get("enabled", True):
@@ -159,6 +178,8 @@ def publish(meta: dict, slug: str, body: str, dry_run: bool = False) -> tuple[bo
         return False, f"max_bot недоступен: {type(exc).__name__}: {exc}"
 
     ok, err = max_bot.send_text(token, text, chat_id=chat_id)
+    if ok:
+        mark_posted(slug, datetime.now().strftime("%Y-%m-%d %H:%M"))
     return (True, text) if ok else (False, str(err or "не отправлено"))
 
 
@@ -174,6 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Анонс статьи блога в MAX")
     parser.add_argument("--slug", help="slug статьи (по умолчанию — последняя)")
     parser.add_argument("--dry-run", action="store_true", help="напечатать текст, ничего не отправлять")
+    parser.add_argument("--force", action="store_true", help="отправить, даже если анонс уже уходил")
     parser.add_argument("--text", help="отправить произвольный текст вместо анонса")
     args = parser.parse_args(argv)
 
@@ -202,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         meta, slug, body = _last_article()
 
-    ok, info = publish(meta, slug, body, dry_run=args.dry_run)
+    ok, info = publish(meta, slug, body, dry_run=args.dry_run, force=args.force)
     if args.dry_run:
         print(info)
         return 0

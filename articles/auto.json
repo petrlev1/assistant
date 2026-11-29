@@ -17,7 +17,8 @@
    ],
    "topic": "помощник с базой знаний",
    "cluster": "knowledge",
-   "volume": 10090
+   "volume": 10090,
+   "max_posted_at": "2026-11-29 13:47"
   }
  },
  "order": [
