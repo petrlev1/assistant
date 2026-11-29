@@ -21,16 +21,22 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import re
 import subprocess
 import sys
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 
 import httpx
 
 MOSCOW = timezone(timedelta(hours=3))  # статьи датируются по Москве, сервер живёт в UTC
+# Окно выпуска: статья выходит раз в сутки между 13:00 и 03:00 МСК. Cron будит
+# скрипт каждый час в этом окне, а слот выбирается случайно — публикации не
+# выглядят как «ровно 09:00 каждый день», и один пропущенный тик не теряет день.
+WINDOW_START_HOUR = 13
+WINDOW_END_HOUR = 3
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 SNAPSHOT = PROJECT_DIR / "data" / "wordstat.json"
 STATE = PROJECT_DIR / "data" / "article_state.json"
@@ -269,6 +275,42 @@ def pick_topic(snapshot: dict, state: dict) -> tuple[str, str, int] | None:
     return None
 
 
+def cycle_of(now: datetime) -> str:
+    """Дата начала окна, к которому относится момент now (окно переходит через полночь)."""
+    day = now.date() if now.hour >= WINDOW_START_HOUR else (now - timedelta(days=1)).date()
+    return day.isoformat()
+
+
+def window_end(now: datetime) -> datetime:
+    """Конец окна выпуска: 03:00 МСК следующего дня после его начала."""
+    day = now.date() if now.hour >= WINDOW_START_HOUR else (now - timedelta(days=1)).date()
+    return datetime.combine(day + timedelta(days=1), time(WINDOW_END_HOUR, 0), MOSCOW)
+
+
+def seed_cycles(state: dict) -> None:
+    """Что уже вышло — из auto.json: старые выпуски писались без поля cycle."""
+    cycles = state.setdefault("cycles", {})
+    for slug, meta in load_auto()["articles"].items():
+        key = str(meta.get("cycle") or meta.get("date") or "")
+        if key:
+            cycles.setdefault(key, slug)
+
+
+def gate(state: dict, now: datetime, force: bool) -> tuple[bool, str]:
+    """Публиковать сейчас? Возвращает (решение, причина)."""
+    cycle = cycle_of(now)
+    seed_cycles(state)
+    done = state["cycles"].get(cycle)
+    if done and not force:
+        return False, f"выпуск {cycle} уже вышел: {done}"
+    if force:
+        return True, "принудительный выпуск"
+    slots = max(1, int((window_end(now) - now).total_seconds() // 3600))
+    if slots > 1 and random.random() >= 1.0 / slots:
+        return False, f"слот не выпал (в окне осталось {slots} ч)"
+    return True, f"слот выпал (в окне осталось {slots} ч)"
+
+
 def load_topics() -> list[dict]:
     path = PROJECT_DIR / "data" / "topics.json"
     try:
@@ -402,7 +444,8 @@ def validate(article: dict, topic: str) -> list[str]:
     return problems
 
 
-def write_article(article: dict, slug: str, topic: str, cluster: str, volume: int) -> None:
+def write_article(article: dict, slug: str, topic: str, cluster: str, volume: int,
+                   cycle: str = "") -> None:
     AUTO_DIR.mkdir(parents=True, exist_ok=True)
     today = datetime.now(MOSCOW).date().isoformat()
     body = str(article["body"]).replace("\r\n", "\n").strip() + "\n"
@@ -422,6 +465,7 @@ def write_article(article: dict, slug: str, topic: str, cluster: str, volume: in
         "topic": topic,
         "cluster": cluster,
         "volume": volume,
+        "cycle": cycle or today,
     }
     auto["order"] = [slug] + [s for s in auto["order"] if s != slug]
     AUTO_JSON.write_text(json.dumps(auto, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -446,11 +490,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="сгенерировать, но не писать и не коммитить")
     parser.add_argument("--no-push", action="store_true", help="записать файлы, но не коммитить")
     parser.add_argument("--topic", help="взять конкретную фразу вместо очереди")
+    parser.add_argument("--force", action="store_true",
+                        help="опубликовать сейчас, минуя окно и проверку «уже вышло»")
     args = parser.parse_args(argv)
 
     LOG_DIR.mkdir(exist_ok=True)
     snapshot = load_snapshot()
     state = load_state()
+
+    now = datetime.now(MOSCOW)
+    publish, reason = gate(state, now, args.force)
+    log(f"выпуск {cycle_of(now)}: {reason}")
+    if not publish:
+        return 0
 
     if args.topic:
         topic, cluster, volume = args.topic, "manual", 0
@@ -490,7 +542,8 @@ def main(argv: list[str] | None = None) -> int:
         print("\n" + article["body"][:1500] + "\n…")
         return 0
 
-    write_article(article, slug, topic, cluster, volume)
+    write_article(article, slug, topic, cluster, volume, cycle_of(now))
+    state.setdefault("cycles", {})[cycle_of(now)] = slug
     state["used"].append({
         "phrase": topic, "cluster": cluster, "volume": volume,
         "slug": slug, "date": datetime.now(MOSCOW).date().isoformat(),
