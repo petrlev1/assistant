@@ -324,7 +324,8 @@ def build_prompt(topic: str, cluster: str, volume: int, titles: list[str],
                  angle: str = "") -> str:
     cluster_titles = {
         "agents": "ИИ-агенты", "knowledge": "базы знаний", "rag": "RAG-системы",
-        "chatbot": "чат-боты",
+        "chatbot": "чат-боты", "assistants": "ИИ-ассистенты",
+        "implementation": "внедрение ИИ", "business": "нейросети для бизнеса",
     }
     known = "\n".join(f"- {t}" for t in titles[:12])
     angle_block = f"\nРакурс статьи: {angle}." if angle else ""
@@ -377,6 +378,12 @@ NEXT_LINKS = {
             ("/rag-152fz", "ассистент без облака, под 152-ФЗ")],
     "chatbot": [("/chat-bot-po-praysu", "чат-бот по прайсу и регламентам"),
                 ("/widget-chat-bota-na-sait", "виджет чат-бота на сайт")],
+    "assistants": [("/ii-assistent-po-dokumentam", "ИИ-ассистент по документам компании"),
+                   ("/blog/ii-agent-dlya-biznesa", "чем агент отличается от чат-бота")],
+    "implementation": [("/prices", "тарифы и что входит"),
+                       ("/blog/vnedrenie-ii-assistenta", "как проходит внедрение ассистента")],
+    "business": [("/rag-sistema", "RAG-система для компании"),
+                 ("/blog/ii-dlya-biznesa-s-chego-nachat", "с чего начать с ИИ в бизнесе")],
     "manual": [("/rag-sistema", "RAG-система для компании"),
                ("/ii-assistent-po-dokumentam", "ИИ-ассистент по документам компании")],
 }
