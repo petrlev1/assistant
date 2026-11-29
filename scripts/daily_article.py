@@ -386,10 +386,15 @@ def validate(article: dict, topic: str) -> list[str]:
     if not 2 <= len(links) <= 4:
         problems.append(f"внутренних ссылок {len(links)}, нужно 2–4")
     low = body.lower()
-    for word in ("долларов", "usd", "$", "процент", "экономит", "сокращает"):
+    for word in ("долларов", "usd", "$"):
         if word in low:
-            problems.append(f"в тексте есть «{word}» — цифры и экономию придумывать нельзя")
+            problems.append(f"в тексте есть «{word}» — валюту и цены провайдеров не пишем")
             break
+    # Выдуманные метрики: «на 40%», «в 3 раза быстрее», «экономия 30%».
+    if re.search(r"\d+\s?%|на \d+\s*(процент|раз)|в \d+\s*раз[а]? (быстрее|дешевле)", low):
+        problems.append("в тексте выдуманная метрика (проценты/«в N раз»)")
+    if re.search(r"экономи(я|ю) \d", low):
+        problems.append("в тексте выдуманная экономия в цифрах")
     if "попробуйте бесплатно" in low:
         problems.append("CTA-блок делает шаблон, в тексте его быть не должно")
     if len(topic.split()) > 1 and topic.lower().split()[0] not in (h1 + " " + body).lower():
