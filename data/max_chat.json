@@ -1,6 +1,8 @@
 {
  "enabled": true,
- "chat_id": null,
+ "chat_id": -78976449257530,
  "bot": "@se14349416_bot",
- "note": "ID чата или канала MAX, куда бот публикует анонсы статей"
+ "title": "ragstone",
+ "link": "https://max.ru/se14349416_biz",
+ "note": "Канал MAX «ragstone», бот — администратор. ID взят из URL web.max.ru"
 }
