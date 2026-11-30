@@ -26,7 +26,7 @@ import re
 import subprocess
 import sys
 import time
-from datetime import datetime, time, timedelta, timezone
+from datetime import datetime, time as dt_time, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -286,7 +286,7 @@ def cycle_of(now: datetime) -> str:
 def window_end(now: datetime) -> datetime:
     """Конец окна выпуска: 03:00 МСК следующего дня после его начала."""
     day = now.date() if now.hour >= WINDOW_START_HOUR else (now - timedelta(days=1)).date()
-    return datetime.combine(day + timedelta(days=1), time(WINDOW_END_HOUR, 0), MOSCOW)
+    return datetime.combine(day + timedelta(days=1), dt_time(WINDOW_END_HOUR, 0), MOSCOW)
 
 
 def cycle_releases(state: dict, cycle: str) -> list[str]:
