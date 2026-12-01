@@ -20,6 +20,13 @@
    "volume": 35441,
    "slug": "vnedrenie-ii-v-biznese",
    "date": "2026-11-30"
+  },
+  {
+   "phrase": "нейросеть для бизнеса",
+   "cluster": "business",
+   "volume": 8567,
+   "slug": "neyroset-dlya-biznesa",
+   "date": "2026-12-01"
   }
  ],
  "cycles": {
@@ -29,6 +36,9 @@
   "2026-11-30": [
    "chat-bot",
    "vnedrenie-ii-v-biznese"
+  ],
+  "2026-12-01": [
+   "neyroset-dlya-biznesa"
   ]
  }
 }
