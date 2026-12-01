@@ -27,6 +27,13 @@
    "volume": 8567,
    "slug": "neyroset-dlya-biznesa",
    "date": "2026-12-01"
+  },
+  {
+   "phrase": "бесплатные ии агенты",
+   "cluster": "agents",
+   "volume": 6602,
+   "slug": "besplatnye-ii-agenty",
+   "date": "2026-12-01"
   }
  ],
  "cycles": {
@@ -38,7 +45,8 @@
    "vnedrenie-ii-v-biznese"
   ],
   "2026-12-01": [
-   "neyroset-dlya-biznesa"
+   "neyroset-dlya-biznesa",
+   "besplatnye-ii-agenty"
   ]
  }
 }
