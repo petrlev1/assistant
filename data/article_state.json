@@ -41,6 +41,13 @@
    "volume": 5743,
    "slug": "sozdanie-ii-agenta",
    "date": "2026-12-02"
+  },
+  {
+   "phrase": "rag система",
+   "cluster": "rag",
+   "volume": 2823,
+   "slug": "rag-sistema",
+   "date": "2026-12-02"
   }
  ],
  "cycles": {
@@ -56,7 +63,8 @@
    "besplatnye-ii-agenty"
   ],
   "2026-12-02": [
-   "sozdanie-ii-agenta"
+   "sozdanie-ii-agenta",
+   "rag-sistema"
   ]
  }
 }
