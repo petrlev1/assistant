@@ -34,6 +34,13 @@
    "volume": 6602,
    "slug": "besplatnye-ii-agenty",
    "date": "2026-12-01"
+  },
+  {
+   "phrase": "создание ии агента",
+   "cluster": "agents",
+   "volume": 5743,
+   "slug": "sozdanie-ii-agenta",
+   "date": "2026-12-02"
   }
  ],
  "cycles": {
@@ -47,6 +54,9 @@
   "2026-12-01": [
    "neyroset-dlya-biznesa",
    "besplatnye-ii-agenty"
+  ],
+  "2026-12-02": [
+   "sozdanie-ii-agenta"
   ]
  }
 }
