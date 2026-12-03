@@ -55,6 +55,13 @@
    "volume": 0,
    "slug": "chat-bot-dlya-internet-magazina",
    "date": "2026-12-03"
+  },
+  {
+   "phrase": "ии для отдела продаж",
+   "cluster": "agents",
+   "volume": 0,
+   "slug": "ii-dlya-otdela-prodazh",
+   "date": "2026-12-04"
   }
  ],
  "cycles": {
@@ -74,7 +81,8 @@
    "rag-sistema"
   ],
   "2026-12-03": [
-   "chat-bot-dlya-internet-magazina"
+   "chat-bot-dlya-internet-magazina",
+   "ii-dlya-otdela-prodazh"
   ]
  }
 }
