@@ -48,6 +48,13 @@
    "volume": 2823,
    "slug": "rag-sistema",
    "date": "2026-12-02"
+  },
+  {
+   "phrase": "чат-бот для интернет-магазина",
+   "cluster": "chatbot",
+   "volume": 0,
+   "slug": "chat-bot-dlya-internet-magazina",
+   "date": "2026-12-03"
   }
  ],
  "cycles": {
@@ -65,6 +72,9 @@
   "2026-12-02": [
    "sozdanie-ii-agenta",
    "rag-sistema"
+  ],
+  "2026-12-03": [
+   "chat-bot-dlya-internet-magazina"
   ]
  }
 }
