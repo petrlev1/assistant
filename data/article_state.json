@@ -69,6 +69,13 @@
    "volume": 0,
    "slug": "rag-i-doobuchenie-modeli",
    "date": "2026-12-04"
+  },
+  {
+   "phrase": "галлюцинации нейросети в бизнесе",
+   "cluster": "rag",
+   "volume": 0,
+   "slug": "gallyutsinatsii-neyroseti-v-biznese",
+   "date": "2026-12-04"
   }
  ],
  "cycles": {
@@ -92,7 +99,8 @@
    "ii-dlya-otdela-prodazh"
   ],
   "2026-12-04": [
-   "rag-i-doobuchenie-modeli"
+   "rag-i-doobuchenie-modeli",
+   "gallyutsinatsii-neyroseti-v-biznese"
   ]
  }
 }
