@@ -178,10 +178,32 @@
    "topic": "ии для отдела продаж",
    "cluster": "agents",
    "volume": 0,
-   "cycle": "2026-12-03"
+   "cycle": "2026-12-03",
+   "max_posted_at": "2026-12-03 21:00"
+  },
+  "rag-i-doobuchenie-modeli": {
+   "title": "RAG и дообучение модели: чем отличаются и что выбрать | RAGSTONE",
+   "description": "Чем RAG отличается от дообучения модели, когда уместен fine-tuning и почему для цен, прайсов и регламентов выбирают поиск по документам со ссылкой на источник.",
+   "h1": "RAG и дообучение модели: что выбрать для цен и регламентов",
+   "date": "2026-12-04",
+   "updated": "2026-12-04",
+   "minutes": 6,
+   "excerpt": "Разбираем разницу между RAG и дообучением модели: что учит формату, а что даёт факты, когда нужен fine-tuning и почему цены и регламенты держат в базе знаний.",
+   "tags": [
+    "RAG",
+    "дообучение"
+   ],
+   "related": [
+    "/blog/korporativnaya-baza-znaniy"
+   ],
+   "topic": "rag и дообучение модели",
+   "cluster": "rag",
+   "volume": 0,
+   "cycle": "2026-12-04"
   }
  },
  "order": [
+  "rag-i-doobuchenie-modeli",
   "ii-dlya-otdela-prodazh",
   "chat-bot-dlya-internet-magazina",
   "rag-sistema",

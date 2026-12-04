@@ -62,6 +62,13 @@
    "volume": 0,
    "slug": "ii-dlya-otdela-prodazh",
    "date": "2026-12-04"
+  },
+  {
+   "phrase": "rag и дообучение модели",
+   "cluster": "rag",
+   "volume": 0,
+   "slug": "rag-i-doobuchenie-modeli",
+   "date": "2026-12-04"
   }
  ],
  "cycles": {
@@ -83,6 +90,9 @@
   "2026-12-03": [
    "chat-bot-dlya-internet-magazina",
    "ii-dlya-otdela-prodazh"
+  ],
+  "2026-12-04": [
+   "rag-i-doobuchenie-modeli"
   ]
  }
 }
