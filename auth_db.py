@@ -156,6 +156,10 @@ def init_db():
         cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS greeting TEXT")
         # Адреса оповещений о новых диалогах (панель «Диалоги»); пусто = оповещения выключены
         cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_email VARCHAR(200) DEFAULT ''")
+        # E-mail пользователя — идентификатор входа (регистрация по почте); у старых аккаунтов NULL
+        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(200)")
+        cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_key "
+                    "ON users (lower(email)) WHERE email IS NOT NULL AND email <> ''")
         conn.commit()
         cur.close()
         conn.close()
@@ -297,6 +301,62 @@ def register_user(username, password):
         return False, f"Ошибка регистрации: {str(e)}"
 
 
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
+
+
+def _username_from_email(email):
+    """Отображаемое имя из e-mail: часть до @, только буквы/цифры/._- (до 40 симв.)."""
+    local = (email or "").split("@")[0]
+    local = re.sub(r"[^A-Za-z0-9._-]", "", local).strip("._-")
+    return (local or "user")[:40]
+
+
+def register_user_by_email(email, password):
+    """Регистрация по e-mail: почта — идентификатор входа, username — короткое имя для интерфейса."""
+    email = (email or "").strip().lower()
+    if not email or not _EMAIL_RE.match(email):
+        return False, "Укажите корректный e-mail (например, name@example.com)"
+    if len(email) > 200:
+        return False, "E-mail слишком длинный (максимум 200 символов)"
+    if not password or len(password) < 4:
+        return False, "Пароль должен быть не менее 4 символов"
+
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        cur.execute("SELECT id FROM users WHERE lower(email) = %s", (email,))
+        if cur.fetchone():
+            cur.close()
+            conn.close()
+            return False, "Пользователь с таким e-mail уже зарегистрирован"
+
+        # username уникален в схеме: берём локальную часть адреса, при занятости — суффикс
+        base_name = _username_from_email(email)
+        username = base_name
+        n = 1
+        while True:
+            cur.execute("SELECT id FROM users WHERE username = %s", (username,))
+            if not cur.fetchone():
+                break
+            n += 1
+            username = f"{base_name}{n}"
+
+        password_hash = generate_password_hash(password)
+        cur.execute(
+            "INSERT INTO users (username, email, password_hash) VALUES (%s, %s, %s)",
+            (username, email, password_hash),
+        )
+        conn.commit()
+        cur.close()
+        conn.close()
+        logger.info(f"Пользователь {username} ({email}) зарегистрирован")
+        return True, "Регистрация успешна"
+    except Exception as e:
+        logger.error(f"Ошибка регистрации по e-mail: {e}")
+        return False, f"Ошибка регистрации: {str(e)}"
+
+
 def login_user(username, password):
     """Проверка логина и пароля пользователя"""
     if not username or not password:
@@ -307,6 +367,10 @@ def login_user(username, password):
         cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
         cur.execute("SELECT * FROM users WHERE username = %s", (username,))
         user = cur.fetchone()
+        # Вход по e-mail: адрес почты — тоже логин (регистрация по e-mail)
+        if not user and "@" in username:
+            cur.execute("SELECT * FROM users WHERE lower(email) = lower(%s) LIMIT 1", (username,))
+            user = cur.fetchone()
         cur.close()
         conn.close()
 
@@ -1611,7 +1675,7 @@ def get_all_users_with_stats():
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
         cur.execute("""
-            SELECT u.id, u.username, u.created_at,
+            SELECT u.id, u.username, u.email, u.created_at,
                    (SELECT COUNT(*) FROM user_documents d WHERE d.user_id = u.id) AS docs,
                    (SELECT COUNT(*) FROM price_items p WHERE p.user_id = u.id) AS prices,
                    (SELECT COUNT(*) FROM chat_history c WHERE c.user_id = u.id) AS messages,

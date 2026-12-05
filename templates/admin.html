@@ -304,7 +304,7 @@
             <table>
                 <thead>
                     <tr>
-                        <th>ID</th><th>Логин</th><th>Папка БЗ</th><th>Регистрация</th>
+                        <th>ID</th><th>Логин</th><th>E-mail</th><th>Папка БЗ</th><th>Регистрация</th>
                         <th>Документы</th><th>Прайс-позиции</th><th>Сообщения</th><th>Аналитика</th>
                         <th>Действия</th>
                     </tr>
@@ -314,6 +314,7 @@
                     <tr data-id="{{ u.id }}">
                         <td>{{ u.id }}</td>
                         <td class="uname">{{ u.username }}</td>
+                        <td class="uemail">{{ u.email or '—' }}</td>
                         <td class="folder">{{ u.kb_folder }}{% if not u.kb_folder_exists %} <span class="missing">(нет на диске)</span>{% endif %}</td>
                         <td>{{ u.created_at.strftime('%d.%m.%Y %H:%M') if u.created_at else '—' }}</td>
                         <td>{{ u.docs }}</td>
@@ -327,7 +328,7 @@
                     </tr>
                 {% endfor %}
                 {% if not users %}
-                    <tr><td colspan="9" class="empty">Пользователей нет</td></tr>
+                    <tr><td colspan="10" class="empty">Пользователей нет</td></tr>
                 {% endif %}
                 </tbody>
             </table>

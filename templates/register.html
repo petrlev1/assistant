@@ -134,9 +134,9 @@
 
         <form method="POST" action="{{ url_for('register') }}">
             <div class="form-group">
-                <label for="username">Имя пользователя</label>
-                <input type="text" id="username" name="username" placeholder="Придумайте логин" required autofocus>
-                <div class="hint">Не менее 3 символов</div>
+                <label for="email">E-mail</label>
+                <input type="email" id="email" name="email" placeholder="name@example.com" autocomplete="email" required autofocus>
+                <div class="hint">На этот адрес вы будете входить в систему</div>
             </div>
             <div class="form-group">
                 <label for="password">Пароль</label>

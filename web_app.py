@@ -19,7 +19,7 @@ import hmac
 from datetime import datetime
 from rag_core import get_rag_system, get_user_rag, drop_user_rag, RAGSettings, DEFAULT_BASE_PROMPT, build_greeting, parse_price_list, detect_doc_group, _read_text_preview, QA_CORRECTION_FILE, parse_qa_pairs_file, _iter_csv_rows, IMAGE_EXTS, iter_kb_files
 from chat_logger import get_chat_logger
-from auth_db import init_db, register_user, login_user, init_chat_history, save_message, get_history, add_document, get_prompt_context, get_session_start, start_new_chat_session, get_user_greeting, set_user_greeting, get_notify_email, set_notify_email, scope_has_history, get_all_settings, set_settings, delete_document, get_user_documents, clear_chat_history, delete_message, delete_message_pair, get_user_prompt, set_user_prompt, get_price_files, replace_price_items, delete_price_items_for_file, update_document_group, init_query_analytics, save_query_analytics, get_analytics, delete_user, delete_user_analytics, get_all_users_with_stats, set_document_hash
+from auth_db import init_db, register_user, register_user_by_email, login_user, init_chat_history, save_message, get_history, add_document, get_prompt_context, get_session_start, start_new_chat_session, get_user_greeting, set_user_greeting, get_notify_email, set_notify_email, scope_has_history, get_all_settings, set_settings, delete_document, get_user_documents, clear_chat_history, delete_message, delete_message_pair, get_user_prompt, set_user_prompt, get_price_files, replace_price_items, delete_price_items_for_file, update_document_group, init_query_analytics, save_query_analytics, get_analytics, delete_user, delete_user_analytics, get_all_users_with_stats, set_document_hash
 from auth_db import (init_widgets, create_widget, list_user_widgets, update_widget,
                      get_widget, sync_conversations, list_widget_conversations,
                      list_max_conversations, get_max_dialog,
@@ -322,7 +322,8 @@ def login():
     if request.method == 'GET':
         return render_template('login.html')
 
-    username = request.form.get('username', '').strip()
+    # Вход по e-mail или по старому логину: форма шлёт одно поле username, адрес почты тоже принимается
+    username = (request.form.get('username') or request.form.get('email') or '').strip()
     password = request.form.get('password', '')
 
     success, result = login_user(username, password)
@@ -345,7 +346,8 @@ def register():
     if request.method == 'GET':
         return render_template('register.html')
 
-    username = request.form.get('username', '').strip()
+    # Регистрация по e-mail: почта — идентификатор входа, имя пользователя создаётся из неё
+    email = (request.form.get('email') or request.form.get('username') or '').strip()
     password = request.form.get('password', '')
     confirm = request.form.get('confirm', '')
 
@@ -353,7 +355,7 @@ def register():
         flash('Пароли не совпадают', 'error')
         return render_template('register.html')
 
-    success, message = register_user(username, password)
+    success, message = register_user_by_email(email, password)
     if success:
         flash('Регистрация успешна! Теперь вы можете войти.', 'success')
         # Метка нужна, чтобы посчитать цель в Метрике; страница входа её из адреса убирает.

@@ -129,8 +129,8 @@
 
         <form method="POST" action="{{ url_for('login') }}">
             <div class="form-group">
-                <label for="username">Имя пользователя</label>
-                <input type="text" id="username" name="username" placeholder="Введите логин" required autofocus>
+                <label for="username">E-mail или логин</label>
+                <input type="text" id="username" name="username" placeholder="name@example.com" autocomplete="username" required autofocus>
             </div>
             <div class="form-group">
                 <label for="password">Пароль</label>
