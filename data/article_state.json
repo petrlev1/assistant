@@ -76,6 +76,13 @@
    "volume": 0,
    "slug": "gallyutsinatsii-neyroseti-v-biznese",
    "date": "2026-12-04"
+  },
+  {
+   "phrase": "база знаний вместо файлового сервера",
+   "cluster": "knowledge",
+   "volume": 0,
+   "slug": "baza-znaniy-vmesto-faylovogo-servera",
+   "date": "2026-12-05"
   }
  ],
  "cycles": {
@@ -101,6 +108,9 @@
   "2026-12-04": [
    "rag-i-doobuchenie-modeli",
    "gallyutsinatsii-neyroseti-v-biznese"
+  ],
+  "2026-12-05": [
+   "baza-znaniy-vmesto-faylovogo-servera"
   ]
  }
 }
