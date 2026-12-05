@@ -322,15 +322,15 @@ def login():
     if request.method == 'GET':
         return render_template('login.html')
 
-    # Вход по e-mail или по старому логину: форма шлёт одно поле username, адрес почты тоже принимается
-    username = (request.form.get('username') or request.form.get('email') or '').strip()
+    # Вход только по e-mail (поле username принимаем для старых кэшированных форм)
+    email = (request.form.get('email') or request.form.get('username') or '').strip()
     password = request.form.get('password', '')
 
-    success, result = login_user(username, password)
+    success, result = login_user(email, password)
     if success:
         session['user_id'] = result['id']
         session['username'] = result['username']
-        logger.info(f"Пользователь {username} вошёл в систему")
+        logger.info(f"Пользователь {result['username']} ({email}) вошёл в систему")
         # Заранее создаём/загружаем базу знаний пользователя (модель уже прогрета)
         if rag_ready:
             get_user_rag(session['user_id'])

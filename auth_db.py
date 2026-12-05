@@ -357,28 +357,32 @@ def register_user_by_email(email, password):
         return False, f"Ошибка регистрации: {str(e)}"
 
 
-def login_user(username, password):
-    """Проверка логина и пароля пользователя"""
-    if not username or not password:
-        return False, "Имя пользователя и пароль обязательны"
+def login_user(email, password):
+    """Проверка e-mail и пароля. Вход по e-mail; логин-имя принимают только старые аккаунты без почты."""
+    email = (email or "").strip()
+    if not email or not password:
+        return False, "E-mail и пароль обязательны"
 
     try:
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-        cur.execute("SELECT * FROM users WHERE username = %s", (username,))
+        cur.execute("SELECT * FROM users WHERE lower(email) = lower(%s) LIMIT 1", (email,))
         user = cur.fetchone()
-        # Вход по e-mail: адрес почты — тоже логин (регистрация по e-mail)
-        if not user and "@" in username:
-            cur.execute("SELECT * FROM users WHERE lower(email) = lower(%s) LIMIT 1", (username,))
+        # Сквозной вход для старых аккаунтов без почты (email NULL): только они принимают логин-имя
+        if not user:
+            cur.execute(
+                "SELECT * FROM users WHERE username = %s AND (email IS NULL OR email = '') LIMIT 1",
+                (email,),
+            )
             user = cur.fetchone()
         cur.close()
         conn.close()
 
         if user and check_password_hash(user["password_hash"], password):
-            logger.info(f"Пользователь {username} успешно вошёл")
+            logger.info(f"Пользователь {user['username']} ({email}) успешно вошёл")
             return True, user
         else:
-            return False, "Неверное имя пользователя или пароль"
+            return False, "Неверный e-mail или пароль"
     except Exception as e:
         logger.error(f"Ошибка входа: {e}")
         return False, f"Ошибка входа: {str(e)}"
